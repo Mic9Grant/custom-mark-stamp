@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STAMP IT | Danvion Michael Grant</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FileSaver for Saving Files -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Dancing+Script:wght@700&family=Playfair+Display:wght@700&family=Roboto+Slab:wght@700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Custom Scrollbar - Dark Theme */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        /* Canvas Pattern Background for transparency - Dark Mode */
+        .canvas-container {
+            background-image: 
+                linear-gradient(45deg, #1e293b 25%, transparent 25%), 
+                linear-gradient(-45deg, #1e293b 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #1e293b 75%), 
+                linear-gradient(-45deg, transparent 75%, #1e293b 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+            background-color: #0f172a;
+        }
+
+        /* Custom Range Slider Styling */
+        .range-slider {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        .range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #06b6d4; /* Cyan-500 */
+            cursor: pointer;
+            border-radius: 50%;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+        }
+        .range-slider::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 2px;
+        }
+
+        /* Hide Number Input Arrows */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+    </style>
+</head>
+<body class="bg-slate-950 h-screen flex flex-col overflow-hidden text-slate-200">
+
+    <!-- Header -->
+    <header class="bg-slate-900 border-b border-slate-800 h-16 flex items-center justify-between px-6 shrink-0 z-10 shadow-lg">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 bg-cyan-600 rounded-lg flex items-center justify-center text-white font-bold text-lg shadow-[0_0_15px_rgba(8,145,178,0.5)]"><i class="fas fa-stamp"></i></div>
+            <h1 class="text-xl font-bold tracking-tight text-slate-100">Danvion Michael Grant <span class="text-cyan-400 font-light">STAMP IT</span></h1>
+        </div>
+        <div class="flex items-center gap-4">
+            <button onclick="document.getElementById('fileInput').click()" class="bg-slate-800 hover:bg-slate-700 text-cyan-400 border border-slate-700 px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 hover:shadow-[0_0_10px_rgba(34,211,238,0.1)]">
+                <i class="fas fa-plus"></i> Add Images
+            </button>
+            <button onclick="app.downloadCurrent()" class="text-slate-400 hover:text-cyan-400 font-medium text-sm transition" title="Download current image">
+                <i class="fas fa-download mr-1"></i> Save Current
+            </button>
+            <button onclick="app.downloadAll()" class="bg-cyan-600 hover:bg-cyan-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 shadow-[0_0_15px_rgba(8,145,178,0.3)] hover:shadow-[0_0_20px_rgba(8,145,178,0.5)]">
+                <i class="fas fa-layer-group"></i> Process Batch
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex overflow-hidden">
+        
+        <!-- Left: Image Gallery (Batch List) -->
+        <aside class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col shrink-0">
+            <div class="p-4 border-b border-slate-800 bg-slate-900/50">
+                <h2 class="text-xs font-bold text-cyan-500 uppercase tracking-widest">Gallery</h2>
+                <input type="file" id="fileInput" multiple accept="image/*" class="hidden">
+            </div>
+            <div id="galleryList" class="flex-1 overflow-y-auto p-2 space-y-2">
+                <!-- Gallery Items Injected Here -->
+                <div class="text-center p-8 text-slate-600 text-sm">
+                    <i class="fas fa-images text-3xl mb-2 opacity-50"></i>
+                    <p>No images loaded</p>
+                    <p class="text-xs mt-1 text-slate-500">Click "Add Images" to start</p>
+                </div>
+            </div>
+            <div class="p-3 border-t border-slate-800 text-xs text-slate-500 text-center bg-slate-900">
+                <span id="imageCount" class="text-slate-300">0</span> images loaded
+            </div>
+        </aside>
+
+        <!-- Center: Canvas Preview -->
+        <main class="flex-1 bg-slate-950 flex items-center justify-center p-8 relative overflow-hidden">
+            <div class="canvas-container shadow-2xl border border-slate-700 relative cursor-crosshair" style="max-width: 100%; max-height: 100%;">
+                <canvas id="mainCanvas"></canvas>
+            </div>
+            <!-- Loading Overlay -->
+            <div id="loadingOverlay" class="absolute inset-0 bg-slate-900/90 backdrop-blur-sm z-50 flex flex-col items-center justify-center hidden">
+                <i class="fas fa-circle-notch fa-spin text-4xl text-cyan-500 mb-3"></i>
+                <p id="loadingText" class="text-cyan-100 font-medium animate-pulse tracking-wide">Processing...</p>
+                <p id="loadingSubtext" class="text-slate-400 text-xs mt-2"></p>
+            </div>
+        </main>
+
+        <!-- Right: Controls -->
+        <aside class="w-80 bg-slate-900 border-l border-slate-800 flex flex-col shrink-0 overflow-y-auto">
+            
+            <!-- Tabs -->
+            <div class="flex border-b border-slate-800">
+                <button onclick="app.switchTab('watermark')" id="tab-watermark" class="flex-1 py-4 text-xs font-bold uppercase tracking-widest text-cyan-400 border-b-2 border-cyan-500 transition hover:bg-slate-800/50">Watermark</button>
+                <button onclick="app.switchTab('eraser')" id="tab-eraser" class="flex-1 py-4 text-xs font-bold uppercase tracking-widest text-slate-500 hover:text-slate-300 transition hover:bg-slate-800/50"><i class="fas fa-wand-magic-sparkles mr-1"></i>Eraser</button>
+                <button onclick="app.switchTab('edit')" id="tab-edit" class="flex-1 py-4 text-xs font-bold uppercase tracking-widest text-slate-500 hover:text-slate-300 transition hover:bg-slate-800/50">Edit</button>
+                <button onclick="app.switchTab('export')" id="tab-export" class="flex-1 py-4 text-xs font-bold uppercase tracking-widest text-slate-500 hover:text-slate-300 transition hover:bg-slate-800/50">Export</button>
+            </div>
+
+            <!-- Tab Content: Watermark -->
+            <div id="panel-watermark" class="p-6 space-y-6">
+                <!-- Type Selection -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">Type</label>
+                    <div class="flex bg-slate-800 p-1 rounded-lg border border-slate-700">
+                        <button onclick="app.setWatermarkType('text')" id="btn-type-text" class="flex-1 py-1.5 text-xs font-semibold rounded-md bg-slate-700 shadow-sm text-white transition">Text</button>
+                        <button onclick="app.setWatermarkType('image')" id="btn-type-image" class="flex-1 py-1.5 text-xs font-medium text-slate-400 rounded-md hover:text-white transition">Logo</button>
+                    </div>
+                </div>
+
+                <!-- Text Controls -->
+                <div id="controls-text" class="space-y-4">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Content</label>
+                        <input type="text" id="wmText" value="© STAMP IT" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/50 transition placeholder-slate-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Font</label>
+                        <select id="wmFont" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500 transition">
+                            <option value="Inter" style="font-family: 'Inter';">Modern (Inter)</option>
+                            <option value="Times New Roman" style="font-family: 'Times New Roman';">Serif</option>
+                            <option value="Playfair Display" style="font-family: 'Playfair Display';">Elegant</option>
+                            <option value="Roboto Slab" style="font-family: 'Roboto Slab';">Bold Slab</option>
+                            <option value="Dancing Script" style="font-family: 'Dancing Script';">Handwritten</option>
+                            <option value="Courier New" style="font-family: 'Courier New';">Typewriter</option>
+                        </select>
+                    </div>
+                    <div class="flex gap-2">
+                        <div class="flex-1">
+                            <label class="block text-xs text-slate-400 mb-1">Color</label>
+                            <div class="flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-lg p-1">
+                                <input type="color" id="wmColor" value="#ffffff" class="w-8 h-6 rounded cursor-pointer border-0 bg-transparent">
+                                <span class="text-xs text-slate-400 font-mono" id="wmColorVal">#ffffff</span>
+                            </div>
+                        </div>
+                        <div class="flex-1 flex flex-col justify-center">
+                             <div class="flex items-center gap-2">
+                                <input type="checkbox" id="wmShadow" class="accent-cyan-500 w-4 h-4 rounded border-slate-600 bg-slate-700">
+                                <label for="wmShadow" class="text-xs text-slate-400 select-none cursor-pointer">Shadow</label>
+                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Image/Logo Controls -->
+                <div id="controls-image" class="space-y-4 hidden">
+                    <div class="border-2 border-dashed border-slate-700 rounded-lg p-6 text-center hover:bg-slate-800 transition cursor-pointer group" onclick="document.getElementById('logoInput').click()">
+                        <input type="file" id="logoInput" accept="image/*" class="hidden">
+                        <i class="fas fa-cloud-upload-alt text-3xl text-slate-600 group-hover:text-cyan-500 mb-3 transition"></i>
+                        <p class="text-xs text-slate-400 font-medium">Click to Upload Logo</p>
+                        <p class="text-[10px] text-slate-600 mt-1">Supports PNG, JPG</p>
+                    </div>
+                    <button onclick="app.openSignatureModal()" class="w-full py-2 bg-slate-800 text-cyan-400 border border-slate-700 rounded-lg text-xs font-bold hover:bg-slate-700 hover:border-cyan-500/30 transition">
+                        <i class="fas fa-pen-nib mr-1"></i> Create Signature
+                    </button>
+                    <div id="logoPreviewContainer" class="hidden flex justify-center p-4 bg-slate-800 rounded border border-slate-700 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0iTTAgMGgxMHYxMEgwem0xMCAxMGgxMHYxMEgxMHoiIGZpbGw9IiMzMzQxNTUiIGZpbGwtb3BhY2l0eT0iMC4xIi8+PC9zdmc+')]">
+                        <img id="logoPreview" class="h-12 object-contain filter drop-shadow-lg">
+                    </div>
+                </div>
+
+                <!-- Common Settings -->
+                <div class="border-t border-slate-800 pt-6 space-y-5">
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest">Appearance</label>
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label class="text-xs text-slate-400">Size</label>
+                            <span class="text-xs text-cyan-500 font-mono" id="valSize">50</span>
+                        </div>
+                        <input type="range" id="wmSize" min="10" max="200" value="50" class="w-full range-slider">
+                    </div>
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label class="text-xs text-slate-400">Opacity</label>
+                            <span class="text-xs text-cyan-500 font-mono" id="valOpacity">0.8</span>
+                        </div>
+                        <input type="range" id="wmOpacity" min="0" max="1" step="0.1" value="0.8" class="w-full range-slider">
+                    </div>
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label class="text-xs text-slate-400">Rotation</label>
+                            <span class="text-xs text-cyan-500 font-mono" id="valRotate">0°</span>
+                        </div>
+                        <input type="range" id="wmRotate" min="-180" max="180" value="0" class="w-full range-slider">
+                    </div>
+                    <div>
+                        <label class="text-xs text-slate-400 block mb-3">Position</label>
+                        <div class="grid grid-cols-3 gap-2 w-32 mx-auto">
+                            <button onclick="app.setPos(0,0)" class="h-8 bg-slate-800 hover:bg-slate-700 rounded border border-slate-700"></button>
+                            <button onclick="app.setPos(1,0)" class="h-8 bg-slate-800 hover:bg-slate-700 rounded border border-slate-700"></button>
+                            <button onclick="app.setPos(2,0)" class="h-8 bg-slate-800 hover:bg-slate-700 rounded border border-slate-700"></button>
+                            <button onclick="app.setPos(0,1)" class="h-8 bg-slate-800 hover:bg-slate-700 rounded border border-slate-700"></button>
+                            <button onclick="app.setPos(1,1)" class="h-8 bg-cyan-900/30 border-cyan-500/50 border rounded shadow-[0_0_10px_rgba(6,182,212,0.2)]"></button>
+                            <button onclick="app.setPos(2,1)" class="h-8 bg-slate-800 hover:bg-slate-700 rounded border border-slate-700"></button>
+                            <button onclick="app.setPos(0,2)" class="h-8 bg-slate-800 hover:bg-slate-700 rounded border border-slate-700"></button>
+                            <button onclick="app.setPos(1,2)" class="h-8 bg-slate-800 hover:bg-slate-700 rounded border border-slate-700"></button>
+                            <button onclick="app.setPos(2,2)" class="h-8 bg-slate-800 hover:bg-slate-700 rounded border border-slate-700"></button>
+                        </div>
+                        <div class="text-center mt-3">
+                             <div class="flex items-center justify-center gap-2">
+                                <input type="checkbox" id="wmTile" class="accent-cyan-500 w-4 h-4 rounded border-slate-600 bg-slate-700">
+                                <label for="wmTile" class="text-xs text-slate-400 cursor-pointer select-none">Tile Pattern</label>
+                             </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Content: Magic Eraser -->
+            <div id="panel-eraser" class="p-6 space-y-6 hidden">
+                <div class="bg-cyan-900/20 border border-cyan-500/30 p-4 rounded-lg">
+                    <h3 class="text-cyan-400 text-sm font-bold mb-2"><i class="fas fa-wand-magic-sparkles mr-2"></i>Magic Eraser</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Paint over unwanted objects in the image preview to mask them, then click "Erase" to fill the area.
+                    </p>
+                </div>
+
+                <div>
+                    <div class="flex justify-between mb-2">
+                        <label class="text-xs text-slate-400">Brush Size</label>
+                        <span class="text-xs text-cyan-500 font-mono" id="valBrush">30px</span>
+                    </div>
+                    <input type="range" id="eraserBrush" min="5" max="100" value="30" class="w-full range-slider">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="app.clearEraserMask()" class="py-2 bg-slate-800 text-slate-400 border border-slate-700 rounded-lg text-xs font-bold hover:bg-slate-700 transition">
+                        <i class="fas fa-trash-alt mr-1"></i> Clear Selection
+                    </button>
+                    <button onclick="app.applyMagicEraser()" class="py-2 bg-cyan-600 text-white rounded-lg text-xs font-bold hover:bg-cyan-500 transition shadow-[0_0_15px_rgba(8,145,178,0.4)]">
+                        <i class="fas fa-eraser mr-1"></i> Erase Selected
+                    </button>
+                </div>
+                
+                <div class="text-[10px] text-slate-500 text-center border-t border-slate-800 pt-4">
+                    Note: Works best on small objects against uniform backgrounds.
+                </div>
+            </div>
+
+            <!-- Tab Content: Edit -->
+            <div id="panel-edit" class="p-6 space-y-6 hidden">
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">Adjustments</label>
+                <div>
+                    <label class="text-xs text-slate-400 mb-2 block">Rotate Image</label>
+                    <div class="flex gap-2">
+                         <button onclick="app.rotateBase(-90)" class="flex-1 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded text-slate-300 hover:text-cyan-400 text-xs font-bold transition"><i class="fas fa-undo"></i> -90°</button>
+                         <button onclick="app.rotateBase(90)" class="flex-1 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded text-slate-300 hover:text-cyan-400 text-xs font-bold transition"><i class="fas fa-redo"></i> +90°</button>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between mb-2">
+                        <label class="text-xs text-slate-400">Brightness</label>
+                        <span class="text-xs text-cyan-500 font-mono" id="valBright">100%</span>
+                    </div>
+                    <input type="range" id="editBright" min="0" max="200" value="100" class="w-full range-slider">
+                </div>
+                <div>
+                    <div class="flex justify-between mb-2">
+                        <label class="text-xs text-slate-400">Contrast</label>
+                        <span class="text-xs text-cyan-500 font-mono" id="valContrast">100%</span>
+                    </div>
+                    <input type="range" id="editContrast" min="0" max="200" value="100" class="w-full range-slider">
+                </div>
+                <div>
+                    <label class="text-xs text-slate-400 mb-2 block">Filters</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="app.setFilter('none')" class="p-2 border border-slate-700 bg-slate-800 rounded hover:bg-slate-700 hover:border-cyan-500/50 text-slate-300 text-xs transition">Original</button>
+                        <button onclick="app.setFilter('grayscale')" class="p-2 border border-slate-700 bg-slate-800 rounded hover:bg-slate-700 hover:border-cyan-500/50 text-slate-300 text-xs transition">B&W</button>
+                        <button onclick="app.setFilter('sepia')" class="p-2 border border-slate-700 bg-slate-800 rounded hover:bg-slate-700 hover:border-cyan-500/50 text-slate-300 text-xs transition">Sepia</button>
+                        <button onclick="app.setFilter('invert')" class="p-2 border border-slate-700 bg-slate-800 rounded hover:bg-slate-700 hover:border-cyan-500/50 text-slate-300 text-xs transition">Invert</button>
+                    </div>
+                </div>
+                 <div class="pt-6 border-t border-slate-800 mt-4">
+                    <button onclick="app.resetEdits()" class="w-full py-2 text-xs text-red-400 font-bold border border-red-900/30 bg-red-900/10 rounded hover:bg-red-900/20 transition">Reset Edits</button>
+                 </div>
+            </div>
+
+            <!-- Tab Content: Export -->
+            <div id="panel-export" class="p-6 space-y-6 hidden">
+                 <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">Batch Renaming</label>
+                 <div>
+                    <div class="flex items-center gap-2 mb-4 bg-slate-800/50 p-3 rounded-lg border border-slate-700">
+                        <input type="checkbox" id="renameBatch" class="accent-cyan-500 w-4 h-4 rounded border-slate-600 bg-slate-700">
+                        <label for="renameBatch" class="text-sm font-medium text-slate-300 select-none cursor-pointer">Enable Renaming</label>
+                    </div>
+                    <div id="renameControls" class="space-y-4 opacity-50 pointer-events-none transition-opacity duration-300">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">File Name Prefix</label>
+                            <input type="text" id="renameBase" value="Image" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500 transition placeholder-slate-600" placeholder="e.g. Holiday">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Start Sequence</label>
+                            <input type="number" id="renameStart" value="1" min="0" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500 transition">
+                        </div>
+                        <div class="p-3 bg-cyan-900/20 text-cyan-400 rounded-lg text-xs border border-cyan-900/50 flex items-center gap-2">
+                            <i class="fas fa-info-circle"></i>
+                            <span>Preview: <strong id="renamePreview" class="text-cyan-300">Image1.jpg</strong></span>
+                        </div>
+                    </div>
+                 </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 border-t border-slate-800 py-3 text-center text-[10px] text-slate-500 shrink-0 z-10 tracking-wider uppercase">
+        &copy; 2026 Danvion Michael Grant. All rights reserved. "STAMP IT"
+    </footer>
+
+    <!-- Signature Modal -->
+    <div id="signatureModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center">
+        <div class="bg-slate-900 rounded-xl shadow-[0_0_50px_rgba(0,0,0,0.5)] w-full max-w-md p-6 border border-slate-800">
+            <h3 class="text-lg font-bold text-slate-100 mb-4 tracking-wide">Draw Signature</h3>
+            <div class="border border-slate-700 rounded-lg overflow-hidden mb-4 bg-slate-100 touch-none">
+                <canvas id="sigCanvas" width="400" height="200" class="cursor-crosshair w-full"></canvas>
+            </div>
+            <div class="flex justify-between items-center">
+                <button onclick="app.clearSignature()" class="text-sm text-red-400 hover:text-red-300 font-medium transition">Clear</button>
+                <div class="flex gap-3">
+                    <button onclick="app.closeSignatureModal()" class="px-4 py-2 text-sm text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition">Cancel</button>
+                    <button onclick="app.saveSignature()" class="px-5 py-2 text-sm bg-cyan-600 text-white rounded-lg hover:bg-cyan-500 font-medium transition shadow-lg shadow-cyan-900/50">Use Signature</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Watermark Pro App Logic
+         */
+        const app = {
+            state: {
+                files: [],          // Array of file objects
+                activeIndex: -1,    // Index of currently displayed file
+                activeTab: 'watermark',
+                watermarkType: 'text', // 'text' or 'image'
+                wmText: '© STAMP IT',
+                wmFont: 'Inter',
+                wmColor: '#ffffff',
+                wmSize: 50,
+                wmOpacity: 0.8,
+                wmRotate: 0,
+                wmShadow: false,
+                wmPos: { x: 1, y: 1 }, // 0, 1, 2 for grid (Left, Center, Right / Top, Mid, Bottom)
+                wmTile: false,
+                wmImage: null,      // Image object for logo
+                
+                // Image Edits
+                editRotate: 0,
+                editBright: 100,
+                editContrast: 100,
+                editFilter: 'none',
+
+                // Magic Eraser
+                eraserMode: false,
+                brushSize: 30,
+                maskCanvas: null, // Offscreen canvas for mask
+                isDrawingMask: false,
+
+                // Batch Renaming
+                renameBatch: false,
+                renameBase: 'Image',
+                renameStart: 1,
+                
+                // Signature
+                isDrawing: false
+            },
+            
+            elements: {}, // Cached DOM elements
+
+            init() {
+                this.cacheElements();
+                this.bindEvents();
+                this.loadSettings();
+                
+                // Setup signature canvas
+                this.setupSignaturePad();
+                
+                // Setup Eraser interaction
+                this.setupEraserInteraction();
+
+                // Initial UI update
+                this.updateUI();
+                
+                // Default placeholder logic if no image
+                this.renderCanvas();
+            },
+
+            updateUI() {
+                // Ensure the UI matches the loaded state
+                this.switchTab('watermark');
+                this.setWatermarkType(this.state.watermarkType);
+                this.updateGallery();
+                this.updateRenameUI();
+            },
+
+            updateRenameUI() {
+                // Update Rename Controls Visiblity
+                const controls = this.elements.renameControls;
+                if(this.state.renameBatch) {
+                    controls.classList.remove('opacity-50', 'pointer-events-none');
+                } else {
+                    controls.classList.add('opacity-50', 'pointer-events-none');
+                }
+                
+                // Update Preview
+                this.elements.renamePreview.innerText = `${this.state.renameBase}${this.state.renameStart}.jpg`;
+            },
+
+            cacheElements() {
+                const ids = [
+                    'fileInput', 'mainCanvas', 'galleryList', 'imageCount',
+                    'wmText', 'wmFont', 'wmColor', 'wmColorVal', 'wmSize', 'wmOpacity', 'wmRotate', 'wmShadow', 'wmTile',
+                    'valSize', 'valOpacity', 'valRotate',
+                    'editBright', 'editContrast', 'valBright', 'valContrast',
+                    'panel-watermark', 'panel-edit', 'panel-export', 'panel-eraser',
+                    'tab-watermark', 'tab-edit', 'tab-export', 'tab-eraser',
+                    'controls-text', 'controls-image', 'btn-type-text', 'btn-type-image',
+                    'logoInput', 'logoPreview', 'logoPreviewContainer',
+                    'sigCanvas', 'signatureModal', 'loadingOverlay', 'loadingText', 'loadingSubtext',
+                    'renameBatch', 'renameBase', 'renameStart', 'renameControls', 'renamePreview',
+                    'eraserBrush', 'valBrush'
+                ];
+                ids.forEach(id => this.elements[id] = document.getElementById(id));
+                this.ctx = this.elements.mainCanvas.getContext('2d');
+            },
+
+            bindEvents() {
+                // File Input
+                this.elements.fileInput.addEventListener('change', (e) => this.handleFiles(e.target.files));
+                
+                // Drag & Drop
+                document.body.addEventListener('dragover', e => e.preventDefault());
+                document.body.addEventListener('drop', e => {
+                    e.preventDefault();
+                    if(e.dataTransfer.files.length) this.handleFiles(e.dataTransfer.files);
+                });
+
+                // Controls
+                const inputs = ['wmText', 'wmFont', 'wmColor', 'wmSize', 'wmOpacity', 'wmRotate', 'editBright', 'editContrast', 'renameBase', 'renameStart', 'eraserBrush'];
+                inputs.forEach(id => {
+                    this.elements[id].addEventListener('input', (e) => {
+                        this.state[id] = e.target.value;
+                        if(id === 'wmColor') this.elements.wmColorVal.innerText = e.target.value;
+                        if(id === 'wmSize') this.elements.valSize.innerText = e.target.value;
+                        if(id === 'wmOpacity') this.elements.valOpacity.innerText = e.target.value;
+                        if(id === 'wmRotate') this.elements.valRotate.innerText = e.target.value + '°';
+                        if(id === 'editBright') this.elements.valBright.innerText = e.target.value + '%';
+                        if(id === 'editContrast') this.elements.valContrast.innerText = e.target.value + '%';
+                        if(id === 'eraserBrush') {
+                            this.state.brushSize = e.target.value;
+                            this.elements.valBrush.innerText = e.target.value + 'px';
+                        }
+                        
+                        if(id === 'renameBase' || id === 'renameStart') this.updateRenameUI();
+
+                        this.saveSettings();
+                        this.renderCanvas();
+                    });
+                });
+
+                // Checkboxes
+                ['wmShadow', 'wmTile', 'renameBatch'].forEach(id => {
+                    this.elements[id].addEventListener('change', (e) => {
+                        this.state[id] = e.target.checked;
+                        if(id === 'renameBatch') this.updateRenameUI();
+                        this.saveSettings();
+                        this.renderCanvas();
+                    });
+                });
+
+                // Logo Upload
+                this.elements.logoInput.addEventListener('change', (e) => {
+                    if (e.target.files && e.target.files[0]) {
+                        this.handleLogoUpload(e.target.files[0]);
+                    }
+                });
+            },
+
+            handleFiles(fileList) {
+                const newFiles = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+                if (newFiles.length === 0) return;
+
+                newFiles.forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            this.state.files.push({
+                                file: file,
+                                img: img,
+                                name: file.name
+                            });
+                            this.updateGallery();
+                            // If first file, select it
+                            if (this.state.files.length === 1) this.selectFile(0);
+                        };
+                        img.src = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            },
+
+            handleLogoUpload(fileOrBlob) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        this.state.wmImage = img;
+                        this.elements.logoPreview.src = e.target.result;
+                        this.elements.logoPreviewContainer.classList.remove('hidden');
+                        this.renderCanvas();
+                    };
+                    img.src = e.target.result;
+                };
+                if(fileOrBlob instanceof Blob) reader.readAsDataURL(fileOrBlob);
+            },
+
+            updateGallery() {
+                this.elements.galleryList.innerHTML = '';
+                this.elements.imageCount.innerText = this.state.files.length;
+
+                this.state.files.forEach((item, index) => {
+                    const div = document.createElement('div');
+                    div.className = `p-2 rounded-lg cursor-pointer flex items-center gap-3 transition mb-2 ${index === this.state.activeIndex ? 'bg-cyan-900/30 border border-cyan-500/50' : 'hover:bg-slate-800 border border-transparent'}`;
+                    div.onclick = () => this.selectFile(index);
+                    
+                    const thumb = document.createElement('div');
+                    thumb.className = "w-10 h-10 bg-slate-800 rounded overflow-hidden flex-shrink-0 border border-slate-700";
+                    // Simple thumbnail
+                    const img = item.img.cloneNode();
+                    img.className = "w-full h-full object-cover";
+                    thumb.appendChild(img);
+
+                    const info = document.createElement('div');
+                    info.className = "overflow-hidden flex-1";
+                    const name = document.createElement('p');
+                    name.className = `text-xs font-medium truncate ${index === this.state.activeIndex ? 'text-cyan-400' : 'text-slate-300'}`;
+                    name.innerText = item.name;
+                    const size = document.createElement('p');
+                    size.className = "text-[10px] text-slate-500";
+                    size.innerText = `${item.img.naturalWidth} x ${item.img.naturalHeight}`;
+
+                    info.appendChild(name);
+                    info.appendChild(size);
+                    div.appendChild(thumb);
+                    div.appendChild(info);
+
+                    // Delete button
+                    const del = document.createElement('button');
+                    del.className = "ml-auto text-slate-600 hover:text-red-400 p-1 transition";
+                    del.innerHTML = '<i class="fas fa-times"></i>';
+                    del.onclick = (e) => {
+                        e.stopPropagation();
+                        this.removeFile(index);
+                    };
+                    div.appendChild(del);
+
+                    this.elements.galleryList.appendChild(div);
+                });
+            },
+
+            selectFile(index) {
+                this.state.activeIndex = index;
+                this.state.maskCanvas = null; // Reset eraser mask
+                this.updateGallery(); 
+                this.renderCanvas();
+            },
+
+            removeFile(index) {
+                this.state.files.splice(index, 1);
+                if (this.state.activeIndex >= this.state.files.length) {
+                    this.state.activeIndex = this.state.files.length - 1;
+                }
+                this.state.maskCanvas = null;
+                this.updateGallery();
+                this.renderCanvas();
+            },
+
+            // --- Magic Eraser Logic ---
+
+            setupEraserInteraction() {
+                const canvas = this.elements.mainCanvas;
+                
+                const getPos = (e) => {
+                    const rect = canvas.getBoundingClientRect();
+                    const scaleX = canvas.width / rect.width;
+                    const scaleY = canvas.height / rect.height;
+                    const clientX = e.clientX || e.touches[0].clientX;
+                    const clientY = e.clientY || e.touches[0].clientY;
+                    return {
+                        x: (clientX - rect.left) * scaleX,
+                        y: (clientY - rect.top) * scaleY
+                    };
+                };
+
+                const startDraw = (e) => {
+                    if (this.state.activeTab !== 'eraser') return;
+                    if (this.state.activeIndex === -1) return;
+                    
+                    this.state.isDrawingMask = true;
+                    const pos = getPos(e);
+                    this.drawMaskLine(pos.x, pos.y, true); // true = start
+                };
+
+                const draw = (e) => {
+                    if (!this.state.isDrawingMask) return;
+                    e.preventDefault();
+                    const pos = getPos(e);
+                    this.drawMaskLine(pos.x, pos.y, false);
+                };
+
+                const stopDraw = () => {
+                    this.state.isDrawingMask = false;
+                };
+
+                canvas.addEventListener('mousedown', startDraw);
+                canvas.addEventListener('mousemove', draw);
+                canvas.addEventListener('mouseup', stopDraw);
+                canvas.addEventListener('touchstart', startDraw);
+                canvas.addEventListener('touchmove', draw);
+                canvas.addEventListener('touchend', stopDraw);
+            },
+
+            drawMaskLine(x, y, isStart) {
+                const file = this.state.files[this.state.activeIndex];
+                if (!file) return;
+
+                // Ensure mask canvas exists and matches original image dimension
+                // The main canvas is scaled to fit screen, but we process at full resolution.
+                // However, user is interacting with the SCALED canvas context in renderCanvas.
+                // Wait, renderCanvas has transforms.
+                // Simplification: We draw the mask onto an offscreen canvas that is 1:1 with the VISUAL canvas.
+                // Better: We assume the mask is drawn in "screen space" of the canvas (before rotation is applied visually?).
+                // Actually, simplest is to map the mouse coordinates to the *unrotated* image space if possible.
+                // But for now, let's just draw on a mask layer that overlays exactly what the user sees.
+                
+                // Re-calculate the transform matrix? 
+                // Let's store the mask at the same resolution as the `mainCanvas`.
+                if (!this.state.maskCanvas) {
+                    this.state.maskCanvas = document.createElement('canvas');
+                    this.state.maskCanvas.width = this.elements.mainCanvas.width;
+                    this.state.maskCanvas.height = this.elements.mainCanvas.height;
+                }
+                const ctx = this.state.maskCanvas.getContext('2d');
+                
+                // Adjust for the scale context applied in renderCanvas?
+                // The mainCanvas width/height are set in renderCanvas.
+                // The context in renderCanvas is scaled.
+                // Our mouse coordinates `x` and `y` are in raw canvas pixels.
+                
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.lineWidth = this.state.brushSize; // Brush size is in raw pixels
+                ctx.strokeStyle = 'rgba(255, 0, 0, 0.5)';
+                ctx.globalCompositeOperation = 'source-over';
+
+                if (isStart) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                    ctx.stroke();
+                }
+                
+                this.renderCanvas(); // Redraw main canvas to show mask overlay
+            },
+
+            clearEraserMask() {
+                this.state.maskCanvas = null;
+                this.renderCanvas();
+            },
+
+            applyMagicEraser() {
+                if (!this.state.maskCanvas || this.state.activeIndex === -1) return;
+                
+                const file = this.state.files[this.state.activeIndex];
+                const loading = this.elements.loadingOverlay;
+                const loadingText = this.elements.loadingText;
+                
+                loading.classList.remove('hidden');
+                loadingText.innerText = "Applying Magic Eraser...";
+
+                // We need to apply the mask to the IMAGE. 
+                // Problem: The mask was drawn on the canvas which might be scaled/rotated relative to the image?
+                // In my renderCanvas logic, I rotate the image.
+                // If I drew the mask ON TOP of the rotated image, I need to apply the erase to the rotated view?
+                // OR, simpler: We grab the visual output of the canvas (image + rotation + edits), 
+                // perform inpainting on that, and save it as the new "source" image.
+                // This makes the edits (rotation/brightness) permanent, which is acceptable for "Erase" usually.
+                
+                setTimeout(() => {
+                    // 1. Get visual data (Image + Edits + Mask separation)
+                    // We need the image data WITHOUT the mask drawn on it yet
+                    const tempCanvas = document.createElement('canvas');
+                    tempCanvas.width = this.elements.mainCanvas.width;
+                    tempCanvas.height = this.elements.mainCanvas.height;
+                    const ctx = tempCanvas.getContext('2d');
+                    
+                    // Render current state to temp canvas (Background image with edits, NO watermark, NO mask)
+                    // We need a special render flag
+                    this.renderCanvas(ctx, file.img, true); // true = skip watermark/mask
+                    
+                    const imgData = ctx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
+                    const pixelData = imgData.data;
+                    
+                    // 2. Get Mask Data
+                    const maskCtx = this.state.maskCanvas.getContext('2d');
+                    const maskData = maskCtx.getImageData(0, 0, this.state.maskCanvas.width, this.state.maskCanvas.height).data;
+                    
+                    // 3. Simple Inpainting Algorithm (Iterative Diffusion)
+                    // Identify mask pixels (Red channel > 0 in mask)
+                    // This is a heavy operation.
+                    
+                    const width = tempCanvas.width;
+                    const height = tempCanvas.height;
+                    const queue = [];
+                    
+                    // Build initial queue of border pixels
+                    // And mark mask pixels
+                    const isMask = new Uint8Array(width * height); // 1 = mask, 0 = non-mask
+                    
+                    for(let i=0; i<maskData.length; i+=4) {
+                        if(maskData[i] > 50 || maskData[i+3] > 50) { // If red or alpha
+                            isMask[i/4] = 1;
+                        }
+                    }
+                    
+                    // Simple Diffusion: Repeat N times
+                    // For every mask pixel, average the neighbors that are NOT mask.
+                    // If all neighbors are mask, wait.
+                    // This creates a blur fill.
+                    
+                    const loops = 20; // Iterations
+                    for(let loop=0; loop<loops; loop++) {
+                        let changed = false;
+                        for(let y=0; y<height; y++) {
+                            for(let x=0; x<width; x++) {
+                                const idx = y * width + x;
+                                if(isMask[idx] === 1) {
+                                    // Check neighbors
+                                    let r=0, g=0, b=0, count=0;
+                                    
+                                    // 3x3 kernel
+                                    for(let ky=-1; ky<=1; ky++) {
+                                        for(let kx=-1; kx<=1; kx++) {
+                                            if(kx===0 && ky===0) continue;
+                                            const nx = x+kx;
+                                            const ny = y+ky;
+                                            if(nx>=0 && nx<width && ny>=0 && ny<height) {
+                                                const nIdx = ny*width + nx;
+                                                if(isMask[nIdx] === 0) {
+                                                    const pPos = nIdx * 4;
+                                                    r += pixelData[pPos];
+                                                    g += pixelData[pPos+1];
+                                                    b += pixelData[pPos+2];
+                                                    count++;
+                                                }
+                                            }
+                                        }
+                                    }
+                                    
+                                    if(count > 0) {
+                                        const pPos = idx * 4;
+                                        pixelData[pPos] = r/count;
+                                        pixelData[pPos+1] = g/count;
+                                        pixelData[pPos+2] = b/count;
+                                        // We don't remove from mask immediately in simple diffusion or it smears strictly directional
+                                        // But for "fill hole", we conceptually shrink the hole.
+                                        // To avoid directional smear artifacts, we should ideally use two buffers, but in-place works for "smudge" fill.
+                                        // If we mark it as "unmasked" now, it contributes to next pixel.
+                                        // Let's probabilistic remove it or only remove if it has mostly valid neighbors?
+                                        // Simple approach: Only unmask if it looks filled enough?
+                                        // Let's just keep it simple: unmask it. It propagates the "edge" color inward.
+                                        isMask[idx] = 0; 
+                                        changed = true;
+                                    }
+                                }
+                            }
+                        }
+                        if(!changed) break; 
+                    }
+                    
+                    ctx.putImageData(imgData, 0, 0);
+                    
+                    // 4. Update the Image Object
+                    // Because we baked the rotation/edits into the canvas to erase, we must reset edits to 0
+                    // or else they will be applied DOUBLE.
+                    const newImg = new Image();
+                    newImg.onload = () => {
+                        file.img = newImg;
+                        this.state.maskCanvas = null; // Clear mask
+                        // Reset edits because they are now baked in
+                        this.resetEdits(); 
+                        this.renderCanvas();
+                        loading.classList.add('hidden');
+                    };
+                    newImg.src = tempCanvas.toDataURL('image/jpeg', 0.95);
+                    
+                }, 100); // Small delay to let UI render loading state
+            },
+
+            // --- Canvas Logic ---
+
+            renderCanvas(targetCtx = null, targetImg = null, skipExtras = false) {
+                const ctx = targetCtx || this.ctx;
+                const canvas = ctx.canvas;
+                const currentFile = targetImg ? {img: targetImg} : this.state.files[this.state.activeIndex];
+
+                // Clear
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                if (!currentFile) {
+                    // Render Placeholder
+                    canvas.width = 800;
+                    canvas.height = 600;
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(0,0,800,600);
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    for(let i=0; i<800; i+=40) { ctx.moveTo(i,0); ctx.lineTo(i,600); }
+                    for(let i=0; i<600; i+=40) { ctx.moveTo(0,i); ctx.lineTo(800,i); }
+                    ctx.stroke();
+                    ctx.fillStyle = '#475569';
+                    ctx.font = 'bold 20px Inter';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('NO IMAGE SELECTED', 400, 290);
+                    ctx.font = '14px Inter';
+                    ctx.fillText('Drag & Drop images or click + Add', 400, 320);
+                    return;
+                }
+
+                const img = currentFile.img;
+                
+                // Determine dimensions based on rotation
+                const isRotated = Math.abs(this.state.editRotate) % 180 === 90;
+                const w = isRotated ? img.naturalHeight : img.naturalWidth;
+                const h = isRotated ? img.naturalWidth : img.naturalHeight;
+
+                if (!targetCtx) {
+                    const maxWidth = 1200; 
+                    const scale = Math.min(1, maxWidth / w);
+                    canvas.width = w * scale;
+                    canvas.height = h * scale;
+                    // Store scale for mouse events if needed, but currently we draw mask on top of this scaled canvas
+                    // If we use ctx.scale, our mask drawing needs to account for it.
+                    // To simplify Eraser, let's NOT use ctx.scale(), but just set width/height.
+                    // This means HighDPI images might look zoomed out if canvas fits screen.
+                    // Actually, let's keep it simple: Draw 1:1 to canvas size
+                    ctx.scale(scale, scale);
+                } else {
+                    canvas.width = w;
+                    canvas.height = h;
+                }
+
+                // Construct filter string
+                let filters = [];
+                if (this.state.editBright !== 100) filters.push(`brightness(${this.state.editBright}%)`);
+                if (this.state.editContrast !== 100) filters.push(`contrast(${this.state.editContrast}%)`);
+                if (this.state.editFilter === 'grayscale') filters.push('grayscale(100%)');
+                if (this.state.editFilter === 'sepia') filters.push('sepia(100%)');
+                if (this.state.editFilter === 'invert') filters.push('invert(100%)');
+
+                ctx.save();
+                if (filters.length > 0) ctx.filter = filters.join(' ');
+                
+                ctx.translate(w/2, h/2);
+                ctx.rotate(this.state.editRotate * Math.PI / 180);
+                
+                if (isRotated) {
+                    ctx.drawImage(img, -img.naturalWidth/2, -img.naturalHeight/2);
+                } else {
+                    ctx.drawImage(img, -img.naturalWidth/2, -img.naturalHeight/2);
+                }
+                ctx.restore();
+
+                // Draw Watermark (if not in "Clean Export" mode for Eraser)
+                if (!skipExtras) {
+                    // Draw Watermark
+                    this.drawWatermark(ctx, canvas.width, canvas.height);
+                    
+                    // Draw Eraser Mask Overlay
+                    if (this.state.maskCanvas) {
+                        ctx.save();
+                        // Reset transform to draw screen-space mask
+                        ctx.setTransform(1, 0, 0, 1, 0, 0); 
+                        ctx.drawImage(this.state.maskCanvas, 0, 0);
+                        ctx.restore();
+                    }
+                }
+            },
+
+            drawWatermark(ctx, w, h) {
+                // If in eraser mode, maybe dim the watermark to focus on image? 
+                // Or just keep it.
+                
+                ctx.save();
+                ctx.globalAlpha = this.state.wmOpacity;
+                
+                const size = parseInt(this.state.wmSize);
+                const isText = this.state.watermarkType === 'text';
+
+                // Padding logic
+                const paddingX = w * 0.05;
+                const paddingY = h * 0.05;
+                
+                let posX = 0, posY = 0;
+                if (this.state.wmPos.x === 0) posX = paddingX;
+                else if (this.state.wmPos.x === 1) posX = w / 2;
+                else posX = w - paddingX;
+
+                if (this.state.wmPos.y === 0) posY = paddingY;
+                else if (this.state.wmPos.y === 1) posY = h / 2;
+                else posY = h - paddingY;
+
+                if (this.state.wmTile) {
+                    const tileCanvas = document.createElement('canvas');
+                    const tileSize = size * 4; 
+                    tileCanvas.width = tileSize;
+                    tileCanvas.height = tileSize;
+                    const tCtx = tileCanvas.getContext('2d');
+                    
+                    tCtx.translate(tileSize/2, tileSize/2);
+                    tCtx.rotate(this.state.wmRotate * Math.PI / 180);
+
+                    if (isText) {
+                        tCtx.font = `${size}px "${this.state.wmFont}"`;
+                        tCtx.fillStyle = this.state.wmColor;
+                        tCtx.textAlign = 'center';
+                        tCtx.textBaseline = 'middle';
+                        tCtx.fillText(this.state.wmText, 0, 0);
+                    } else if (this.state.wmImage) {
+                         const aspect = this.state.wmImage.naturalWidth / this.state.wmImage.naturalHeight;
+                         let lw = size * 2;
+                         let lh = lw / aspect;
+                         tCtx.drawImage(this.state.wmImage, -lw/2, -lh/2, lw, lh);
+                    }
+
+                    const pattern = ctx.createPattern(tileCanvas, 'repeat');
+                    ctx.fillStyle = pattern;
+                    ctx.fillRect(0, 0, w, h);
+
+                } else {
+                    ctx.translate(posX, posY);
+                    ctx.rotate(this.state.wmRotate * Math.PI / 180);
+
+                    if (isText) {
+                        ctx.font = `${size}px "${this.state.wmFont}"`;
+                        ctx.fillStyle = this.state.wmColor;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        
+                        if (this.state.wmShadow) {
+                            ctx.shadowColor = "rgba(0,0,0,0.5)";
+                            ctx.shadowBlur = 4;
+                            ctx.shadowOffsetX = 2;
+                            ctx.shadowOffsetY = 2;
+                        }
+
+                        ctx.fillText(this.state.wmText, 0, 0);
+                    } else if (this.state.wmImage) {
+                        const aspect = this.state.wmImage.naturalWidth / this.state.wmImage.naturalHeight;
+                        let lw = size * 3;
+                        let lh = lw / aspect;
+                        
+                        if (this.state.wmShadow) {
+                            ctx.shadowColor = "rgba(0,0,0,0.5)";
+                            ctx.shadowBlur = 4;
+                            ctx.shadowOffsetX = 2;
+                            ctx.shadowOffsetY = 2;
+                        }
+
+                        ctx.drawImage(this.state.wmImage, -lw/2, -lh/2, lw, lh);
+                    }
+                }
+                ctx.restore();
+            },
+
+            // --- Control Actions ---
+
+            switchTab(tab) {
+                this.state.activeTab = tab;
+                this.elements['panel-watermark'].classList.add('hidden');
+                this.elements['panel-edit'].classList.add('hidden');
+                this.elements['panel-export'].classList.add('hidden');
+                this.elements['panel-eraser'].classList.add('hidden');
+                
+                ['watermark', 'edit', 'export', 'eraser'].forEach(t => {
+                     const el = this.elements[`tab-${t}`];
+                     el.classList.replace('text-cyan-400', 'text-slate-500');
+                     el.classList.replace('border-cyan-500', 'border-transparent');
+                });
+
+                this.elements[`panel-${tab}`].classList.remove('hidden');
+                this.elements[`tab-${tab}`].classList.replace('text-slate-500', 'text-cyan-400');
+                this.elements[`tab-${tab}`].classList.replace('border-transparent', 'border-cyan-500');
+                
+                // Specific Logic for Eraser Tab
+                if (tab !== 'eraser') {
+                    this.clearEraserMask();
+                }
+            },
+
+            setWatermarkType(type) {
+                this.state.watermarkType = type;
+                if (type === 'text') {
+                    this.elements['controls-text'].classList.remove('hidden');
+                    this.elements['controls-image'].classList.add('hidden');
+                    this.elements['btn-type-text'].classList.add('bg-slate-700', 'shadow-sm', 'text-white');
+                    this.elements['btn-type-text'].classList.remove('text-slate-400', 'hover:text-white');
+                    this.elements['btn-type-image'].classList.remove('bg-slate-700', 'shadow-sm', 'text-white');
+                    this.elements['btn-type-image'].classList.add('text-slate-400', 'hover:text-white');
+                } else {
+                    this.elements['controls-text'].classList.add('hidden');
+                    this.elements['controls-image'].classList.remove('hidden');
+                    this.elements['btn-type-image'].classList.add('bg-slate-700', 'shadow-sm', 'text-white');
+                    this.elements['btn-type-image'].classList.remove('text-slate-400', 'hover:text-white');
+                    this.elements['btn-type-text'].classList.remove('bg-slate-700', 'shadow-sm', 'text-white');
+                    this.elements['btn-type-text'].classList.add('text-slate-400', 'hover:text-white');
+                }
+                this.saveSettings();
+                this.renderCanvas();
+            },
+
+            setPos(x, y) {
+                this.state.wmPos = { x, y };
+                this.saveSettings();
+                this.renderCanvas();
+            },
+
+            rotateBase(deg) {
+                this.state.editRotate = (this.state.editRotate + deg);
+                this.renderCanvas();
+            },
+
+            setFilter(f) {
+                this.state.editFilter = f;
+                this.renderCanvas();
+            },
+
+            resetEdits() {
+                this.state.editRotate = 0;
+                this.state.editBright = 100;
+                this.state.editContrast = 100;
+                this.state.editFilter = 'none';
+                
+                this.elements.editBright.value = 100;
+                this.elements.valBright.innerText = "100%";
+                this.elements.editContrast.value = 100;
+                this.elements.valContrast.innerText = "100%";
+                
+                this.renderCanvas();
+            },
+
+            // --- Download / Batch ---
+
+            sanitizeFilename(name) {
+                return name.replace(/[<>:"/\\|?*]+/g, '_').trim();
+            },
+
+            downloadCurrent() {
+                if (this.state.activeIndex === -1) return;
+                
+                const file = this.state.files[this.state.activeIndex];
+                
+                let filename;
+                if (this.state.renameBatch) {
+                     filename = `${this.sanitizeFilename(this.state.renameBase)}${this.state.renameStart}.jpg`;
+                } else {
+                     const originalName = file.name;
+                     const nameWithoutExt = originalName.substring(0, originalName.lastIndexOf('.')) || originalName;
+                     filename = `watermarked_${this.sanitizeFilename(nameWithoutExt)}.jpg`;
+                }
+
+                const tempCanvas = document.createElement('canvas');
+                const tempCtx = tempCanvas.getContext('2d');
+                
+                this.renderCanvas(tempCtx, file.img);
+                
+                tempCanvas.toBlob((blob) => {
+                    saveAs(blob, filename);
+                }, 'image/jpeg', 0.95);
+            },
+
+            async downloadAll() {
+                if (this.state.files.length === 0) return;
+
+                this.elements.loadingOverlay.classList.remove('hidden');
+                this.elements.loadingText.innerText = "Processing Batch...";
+                
+                const startSeq = parseInt(this.state.renameStart) || 1;
+
+                try {
+                    for (let i = 0; i < this.state.files.length; i++) {
+                        const file = this.state.files[i];
+                        
+                        const tempCanvas = document.createElement('canvas');
+                        const tempCtx = tempCanvas.getContext('2d');
+                        
+                        this.renderCanvas(tempCtx, file.img);
+                        
+                        const blob = await new Promise(resolve => tempCanvas.toBlob(resolve, 'image/jpeg', 0.95));
+                        
+                        if (!blob) continue;
+
+                        let filename;
+                        if (this.state.renameBatch) {
+                            filename = `${this.sanitizeFilename(this.state.renameBase)}${startSeq + i}.jpg`;
+                        } else {
+                            const originalName = file.name;
+                            const nameWithoutExt = originalName.substring(0, originalName.lastIndexOf('.')) || originalName;
+                            filename = `wm_${this.sanitizeFilename(nameWithoutExt)}.jpg`;
+                        }
+                        
+                        saveAs(blob, filename);
+                        await new Promise(r => setTimeout(r, 200));
+                    }
+                } catch (e) {
+                    console.error("Batch error:", e);
+                    alert("An error occurred during batch processing.");
+                } finally {
+                    this.elements.loadingOverlay.classList.add('hidden');
+                }
+            },
+
+            // --- Persistence ---
+
+            saveSettings() {
+                const s = this.state;
+                const data = {
+                    wmText: s.wmText,
+                    wmColor: s.wmColor,
+                    wmSize: s.wmSize,
+                    wmOpacity: s.wmOpacity,
+                    wmRotate: s.wmRotate,
+                    wmShadow: s.wmShadow,
+                    wmPos: s.wmPos,
+                    wmTile: s.wmTile,
+                    renameBatch: s.renameBatch,
+                    renameBase: s.renameBase,
+                    renameStart: s.renameStart
+                };
+                localStorage.setItem('watermark_settings', JSON.stringify(data));
+            },
+
+            loadSettings() {
+                const data = localStorage.getItem('watermark_settings');
+                if (data) {
+                    const s = JSON.parse(data);
+                    Object.assign(this.state, s);
+                    
+                    // Update Inputs
+                    this.elements.wmText.value = s.wmText;
+                    this.elements.wmColor.value = s.wmColor;
+                    this.elements.wmColorVal.innerText = s.wmColor;
+                    this.elements.wmSize.value = s.wmSize;
+                    this.elements.valSize.innerText = s.wmSize;
+                    this.elements.wmOpacity.value = s.wmOpacity;
+                    this.elements.valOpacity.innerText = s.wmOpacity;
+                    this.elements.wmRotate.value = s.wmRotate;
+                    this.elements.valRotate.innerText = s.wmRotate + '°';
+                    this.elements.wmShadow.checked = s.wmShadow;
+                    this.elements.wmTile.checked = s.wmTile;
+                    
+                    this.elements.renameBatch.checked = s.renameBatch;
+                    this.elements.renameBase.value = s.renameBase;
+                    this.elements.renameStart.value = s.renameStart;
+                }
+            },
+
+            // --- Signature Pad Logic ---
+
+            setupSignaturePad() {
+                const canvas = this.elements.sigCanvas;
+                const ctx = canvas.getContext('2d');
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = '#000';
+
+                const startDraw = (e) => {
+                    this.state.isDrawing = true;
+                    ctx.beginPath();
+                    const rect = canvas.getBoundingClientRect();
+                    const x = (e.clientX || e.touches[0].clientX) - rect.left;
+                    const y = (e.clientY || e.touches[0].clientY) - rect.top;
+                    ctx.moveTo(x, y);
+                };
+
+                const draw = (e) => {
+                    if (!this.state.isDrawing) return;
+                    e.preventDefault();
+                    const rect = canvas.getBoundingClientRect();
+                    const x = (e.clientX || e.touches[0].clientX) - rect.left;
+                    const y = (e.clientY || e.touches[0].clientY) - rect.top;
+                    ctx.lineTo(x, y);
+                    ctx.stroke();
+                };
+
+                const stopDraw = () => {
+                    this.state.isDrawing = false;
+                };
+
+                canvas.addEventListener('mousedown', startDraw);
+                canvas.addEventListener('mousemove', draw);
+                canvas.addEventListener('mouseup', stopDraw);
+                canvas.addEventListener('touchstart', startDraw);
+                canvas.addEventListener('touchmove', draw);
+                canvas.addEventListener('touchend', stopDraw);
+            },
+
+            openSignatureModal() {
+                this.elements.signatureModal.classList.remove('hidden');
+                const ctx = this.elements.sigCanvas.getContext('2d');
+                ctx.clearRect(0,0,400,200);
+            },
+
+            closeSignatureModal() {
+                this.elements.signatureModal.classList.add('hidden');
+            },
+
+            clearSignature() {
+                const ctx = this.elements.sigCanvas.getContext('2d');
+                ctx.clearRect(0,0,400,200);
+            },
+
+            saveSignature() {
+                const canvas = this.elements.sigCanvas;
+                const img = new Image();
+                img.onload = () => {
+                    this.state.wmImage = img;
+                    this.elements.logoPreview.src = canvas.toDataURL();
+                    this.elements.logoPreviewContainer.classList.remove('hidden');
+                    this.setWatermarkType('image');
+                    this.closeSignatureModal();
+                    this.renderCanvas();
+                };
+                img.src = canvas.toDataURL();
+            }
+        };
+
+        // Start App
+        document.addEventListener('DOMContentLoaded', () => app.init());
+
+    </script>
+</body>
+</html>
